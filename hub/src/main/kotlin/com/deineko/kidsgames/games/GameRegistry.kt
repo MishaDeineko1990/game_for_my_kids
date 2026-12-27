@@ -2,6 +2,8 @@ package com.deineko.kidsgames.games
 
 import androidx.compose.runtime.Composable
 import com.deineko.beachvolleyball.BeachVolleyballApp
+import com.deineko.bublyk.BublykApp
+import com.deineko.bublyk.R as BublykR
 import com.deineko.colorblock.ColorBlockApp
 import com.deineko.colorblock.core.ALL_LEVELS
 import com.deineko.traktorskladaika.R as TraktorR
@@ -70,6 +72,17 @@ object GameRegistry {
             bundledVersion = 1,
             iconRes = TraktorR.drawable.traktor_icon,
         ),
+        GameInfo(
+            id = "bublyk",
+            title = "Бублик і друзі",
+            description = "Знайди ягнят на полонині й відведи їх додому",
+            levelCount = 0,
+            accent = 0xFF7F9D4C,
+            ageGroup = AgeGroup.TODDLER,
+            category = GameCategory.PUZZLE,
+            bundledVersion = 1,
+            iconRes = BublykR.drawable.bublyk_icon,
+        ),
     )
 
     @Composable
@@ -78,6 +91,7 @@ object GameRegistry {
             "color_block" -> ColorBlockApp(onExitToHub = onExit)
             "beach_volleyball" -> BeachVolleyballApp(onExitToHub = onExit)
             "traktor_skladaika" -> TraktorSkladaikaApp(onExitToHub = onExit)
+            "bublyk" -> BublykApp(onExitToHub = onExit)
         }
     }
 }
