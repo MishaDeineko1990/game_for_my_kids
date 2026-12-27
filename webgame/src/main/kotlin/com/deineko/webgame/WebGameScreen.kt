@@ -18,17 +18,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 
 /** Hosts a bundled offline HTML5 game ([assetPath] is relative to the module's assets) full-screen
- *  in a portrait WebView. JavaScript and DOM storage (progress, mute flag) are enabled, and audio
+ *  in a WebView locked to [orientation] (portrait by default). JavaScript and DOM storage (progress, mute flag) are enabled, and audio
  *  may start without a gesture beyond the game's own first tap. Back returns to the hub. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun WebGameScreen(assetPath: String, onExitToHub: () -> Unit) {
+fun WebGameScreen(
+    assetPath: String,
+    onExitToHub: () -> Unit,
+    orientation: Int = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+) {
     val context = LocalContext.current
 
     DisposableEffect(Unit) {
         val activity = context.findActivity()
         val original = activity?.requestedOrientation
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        activity?.requestedOrientation = orientation
         onDispose {
             activity?.requestedOrientation = original ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }

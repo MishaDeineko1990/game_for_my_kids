@@ -1,6 +1,6 @@
 <!doctype html><html lang="uk"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Бублик і друзі</title>
+<title>Герої Карпат</title>
 <style>
 @font-face{font-family:Bals;font-weight:700;src:url(data:font/woff2;base64,__FONT_CYR__) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Bals;font-weight:700;src:url(data:font/woff2;base64,__FONT_LAT__) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
@@ -35,10 +35,18 @@ button:focus-visible{outline:4px solid var(--milk);outline-offset:4px}
 #mute{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:58px;height:58px}
 #win{position:fixed;left:0;right:0;bottom:0;padding:26px 20px calc(env(safe-area-inset-bottom,0px) + 30px);background:var(--spruce);color:var(--milk);text-align:center;border-radius:46px 46px 0 0;animation:up .45s cubic-bezier(.2,1.3,.5,1)}
 #win::before{content:"";position:absolute;left:18px;right:18px;top:9px;bottom:-20px;border:2.5px dashed rgba(255,248,230,.45);border-radius:38px 38px 0 0;pointer-events:none}
-#win h2{font-size:44px;line-height:1}
 #win .b{display:flex;justify-content:center;gap:14px;margin:14px 0 20px}#win .b img{width:52px}.off{filter:brightness(0) opacity(.35)}
 #win .row{display:flex;justify-content:center;gap:26px;align-items:center}
 #win .felt{width:76px;height:76px}#win .felt.main{width:104px;height:104px}
+@media (orientation:landscape){
+  #hud{padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-left:calc(env(safe-area-inset-left,0px) + 20px);padding-right:calc(env(safe-area-inset-right,0px) + 20px)}
+  #map h1{top:6%;font-size:clamp(40px,17vh,96px)}
+  .stop{width:max(64px,21vh)}.stop.ready{width:max(130px,46vh)}
+  #mute{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 20px)}
+  #win{left:auto;top:0;width:min(300px,38vw);border-radius:46px 0 0 46px;display:flex;flex-direction:column;justify-content:center;animation-name:side}
+  #win::before{left:9px;right:-20px;top:18px;bottom:18px;border-radius:38px 0 0 38px}
+}
+@keyframes side{from{transform:translateX(100%)}}
 @keyframes up{from{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
@@ -50,10 +58,10 @@ button:focus-visible{outline:4px solid var(--milk);outline-offset:4px}
 </div>
 <div id="map">
   <svg id="trail" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="none" stroke="#fff8e6" stroke-width="5" stroke-linecap="round" stroke-dasharray="13 13" vector-effect="non-scaling-stroke"/></svg>
-  <h1>Бублик<br>і друзі</h1><div id="stops"></div>
+  <h1>Герої Карпат</h1><div id="stops"></div>
   <button class="felt snd" id="mute" aria-label="Звук"></button>
 </div>
-<div id="win" hidden><h2 id="winT"></h2><div class="b" id="winB"></div><div class="row">
+<div id="win" hidden><div class="b" id="winB"></div><div class="row">
   <button class="felt" id="bAgain" aria-label="Ще раз"><svg viewBox="0 0 24 24"><path d="M12 5V1L6 6.5 12 12V8a5 5 0 1 1-5 5H4a8 8 0 1 0 8-8z"/></svg></button>
   <button class="felt main" id="bNext" aria-label="Далі"><svg viewBox="0 0 24 24"><path d="M7 3.5v17L21 12z"/></svg></button></div></div>
 <script>
@@ -63,10 +71,10 @@ const $=id=>document.getElementById(id), cv=$('c'), cx=cv.getContext('2d');
 const TAU=Math.PI*2, clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, hyp=Math.hypot;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('bublyk_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('bublyk_'+k,JSON.stringify(v))}catch(e){}}};
 
-/* ---------- viewport: 480 logical units wide on a phone, more on wide screens ---------- */
+/* ---------- viewport: 520 logical units high in landscape (the target), 480 wide in portrait previews ---------- */
 let SC=1,VW=480,VH=800,DPR=1;
 function resize(){DPR=Math.min(2.25,devicePixelRatio||1);const w=innerWidth,h=innerHeight;cv.width=w*DPR;cv.height=h*DPR;
-  SC=Math.max(.5,Math.min(w/480,h/640));VW=w/SC;VH=h/SC}
+  SC=w>h?h/520:w/480;VW=w/SC;VH=h/SC}
 addEventListener('resize',resize);resize();
 
 /* ---------- felting: shapes are built from thousands of short lit fibres ---------- */
@@ -130,8 +138,20 @@ function buildArt(){
 /* ---------- heroes ---------- */
 const HEROES={};
 function loadHeroes(){return Promise.all(Object.entries(HERO_SRC).flatMap(([h,ps])=>Object.entries(ps).map(([p,src])=>new Promise(ok=>{const i=new Image();i.onload=()=>{(HEROES[h]??={})[p]=i;ok()};i.onerror=ok;i.src=src}))))}
+/* Gadgets are separate transparent sprites pinned to anchors, never painted into the hero sheet.
+   Anchor = [x,y,tilt]: x,y as fractions of the trimmed pose, tilt in radians. */
+const ANCHORS={bublyk:{
+  idle:{head:[.68,.03,0],back:[.36,.44,0],body:[.7,.62,0],feet:[.5,.98,0]},
+  runA:{head:[.66,.03,.05],back:[.37,.45,-.05],body:[.72,.62,0],feet:[.5,.97,0]},
+  runB:{head:[.66,.03,.05],back:[.37,.45,-.05],body:[.72,.62,0],feet:[.5,.97,0]},
+  happy:{head:[.5,.03,0],back:[.5,.6,0],body:[.5,.58,0],feet:[.5,.98,0]}}};
+/* gadget: {slot, side:canvas|img, front, w (logical px), ax, ay (own pivot 0..1), under (behind the hero)} */
+const WORN={};
+function wear(hero,g){(WORN[hero]??={})[g.slot]=g}
+function layers(h,pose,w,hh,under){for(const g of Object.values(WORN[h]||{})){if(!!g.under!==under)continue;const a=ANCHORS[h]?.[pose]?.[g.slot],im=pose==='happy'?g.front||g.side:g.side;if(!a||!im)continue;
+  const gh=g.w*im.height/im.width;cx.save();cx.translate((a[0]-.5)*w,(a[1]-1)*hh);cx.rotate(a[2]);cx.drawImage(im,-g.w*(g.ax??.5),-gh*(g.ay??1),g.w,gh);cx.restore()}}
 /* k = logical px per source px; anchored at the feet */
-function drawHero(h,pose,x,y,k,flip,sx=1,sy=1,rot=0){const im=HEROES[h][pose];cx.save();cx.translate(x,y);cx.rotate(rot);cx.scale(flip?-sx:sx,sy);const w=im.width*k,hh=im.height*k;cx.drawImage(im,-w/2,-hh,w,hh);cx.restore()}
+function drawHero(h,pose,x,y,k,flip,sx=1,sy=1,rot=0){const im=HEROES[h][pose];cx.save();cx.translate(x,y);cx.rotate(rot);cx.scale(flip?-sx:sx,sy);const w=im.width*k,hh=im.height*k;layers(h,pose,w,hh,true);cx.drawImage(im,-w/2,-hh,w,hh);layers(h,pose,w,hh,false);cx.restore()}
 
 /* ---------- sound: everything synthesised, no samples ---------- */
 let AC=null,master=null,muted=store.get('mute',false);
@@ -151,23 +171,23 @@ document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{audio();setMute(!mut
 /* ---------- level 1: Bublyk leads the lambs home (finger-follow + flock trail) ---------- */
 const FLOCK=5;
 function makeFlockLevel(){
-  const W=900,H=1350,BX=520,HALF=46,sy=x=>690+26*Math.sin(x/140);
+  const W=1560,H=740,BY=430,HALF=46,rx=y=>800+24*Math.sin(y/120);
   const pen={x:300,y:190,w:240,h:104},gate={x:300,y:262};
-  const bushes=[[700,400,'lamb'],[110,560,'lamb'],[170,930,'lamb'],[760,960,'lamb'],[450,1230,'lamb'],[640,560,'mushroom'],[400,880,'hedgehog'],[790,1230,'butterfly'],[120,1200,'butterfly']]
+  const bushes=[[640,300,'lamb'],[110,560,'lamb'],[1010,250,'lamb'],[1420,340,'lamb'],[1250,650,'lamb'],[540,630,'mushroom'],[1000,600,'hedgehog'],[1460,650,'butterfly'],[665,130,'butterfly']]
     .map(([x,y,what],i)=>({x,y,what,open:false,shake:0,peek:rr(0,4),i}));
-  const trees=[[58,330],[842,250],[60,1070],[850,800],[300,1080],[620,1320],[36,1330],[868,1100],[486,470],[90,130],[760,170]].map(([x,y],i)=>({x,y,i}));
-  const bells=[[822,540],[90,810],[622,1110]].map(([x,y])=>({x,y,got:false}));
-  const flowers=[];for(let i=0;i<90;i++){const x=rr(10,W-10),y=rr(10,H-10);if(Math.abs(y-sy(x))>70&&!(hyp(x-pen.x,(y-pen.y)*1.6)<170))flowers.push([x,y,rnd()*4|0,rr(.7,1.15)])}
-  const p={x:330,y:400,vx:0,vy:0,flip:false,run:0,happy:0,step:0};
+  const trees=[[58,330],[90,130],[230,705],[690,680],[910,160],[1190,460],[1140,150],[1510,500],[1320,190],[36,725],[1525,170],[890,725]].map(([x,y],i)=>({x,y,i}));
+  const bells=[[400,660],[1130,330],[1490,260]].map(([x,y])=>({x,y,got:false}));
+  const flowers=[];for(let i=0;i<90;i++){const x=rr(10,W-10),y=rr(10,H-10);if(Math.abs(x-rx(y))>72&&!(hyp(x-pen.x,(y-pen.y)*1.6)<170))flowers.push([x,y,rnd()*4|0,rr(.7,1.15)])}
+  const p={x:400,y:410,vx:0,vy:0,flip:false,run:0,happy:0,step:0};
   let tgt=null,trail=[],lambs=[],critters=[],fx=[],t=0,idle=0,homeN=0,state='play',winT=0,moved=false,cam={x:p.x,y:p.y};
   for(let i=0;i<90;i++)trail.push([p.x,p.y]);
-  const dry=(x,y)=>Math.abs(y-sy(x))>HALF||Math.abs(x-BX)<44;
+  const dry=(x,y)=>Math.abs(x-rx(y))>HALF+8||Math.abs(y-BY)<36;
   function route(tx,ty){ /* toddlers point across the water; the puppy finds the bridge itself */
-    const a=p.y<sy(p.x),b=ty<sy(tx),on=Math.abs(p.x-BX)<40&&Math.abs(p.y-sy(BX))<82;
-    if(a!==b){if(on)return[BX,sy(BX)+(b?-90:90)];return[BX,sy(BX)+(a?-74:74)]}
-    if(on&&Math.abs(tx-BX)>44&&Math.abs(p.y-sy(BX))<66)return[BX,sy(BX)+(b?-90:90)];
+    const a=p.x<rx(p.y),b=tx<rx(ty),on=Math.abs(p.y-BY)<32&&Math.abs(p.x-rx(BY))<86;
+    if(a!==b){if(on)return[rx(BY)+(b?-94:94),BY];return[rx(BY)+(a?-78:78),BY]}
+    if(on&&Math.abs(ty-BY)>32&&Math.abs(p.x-rx(BY))<68)return[rx(BY)+(b?-94:94),BY];
     return[tx,ty]}
-  function hint(){let best=null,bd=1e9;for(const b of bushes)if(b.what==='lamb'&&!b.open){const d=hyp(b.x-p.x,b.y-p.y)+((p.y<sy(p.x))!==(b.y<sy(b.x))?700:0);if(d<bd){bd=d;best=[b.x,b.y]}}return best||[gate.x,gate.y+18]}
+  function hint(){let best=null,bd=1e9;for(const b of bushes)if(b.what==='lamb'&&!b.open){const d=hyp(b.x-p.x,b.y-p.y)+((p.x<rx(p.y))!==(b.x<rx(b.y))?700:0);if(d<bd){bd=d;best=[b.x,b.y]}}return best||[gate.x,gate.y+18]}
   function burst(x,y,n,col){for(let i=0;i<n;i++)fx.push({x,y,vx:rr(-90,90),vy:rr(-190,-40),r:rnd()*TAU,l:rr(.5,1),t:0,col:col||RIB[i%5]})}
   function openBush(b){b.open=true;b.shake=1;idle=0;SFX.rustle();
     if(b.what==='lamb'){const n=lambs.length+1;lambs.push({x:b.x,y:b.y-6,z:0,vz:190,flip:p.x<b.x,n,st:'follow',step:rnd()*6,rib:RIB[(n-1)%5]});SFX.baa(rr(.9,1.25));fx.push({num:n,x:b.x,y:b.y-60,t:0,l:1.3});burst(b.x,b.y-20,8);flock()}
@@ -209,9 +229,9 @@ function makeFlockLevel(){
     critters=critters.filter(c=>c.k==='mushroom'||c.t<9);
     for(const f of fx){f.t+=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;if(!f.puff)f.vy+=(f.slow?60:420)*dt}}fx=fx.filter(f=>f.t<f.l);
     if(homeN===FLOCK&&state==='play'){state='win';tgt=null;finger=null;SFX.win();SFX.bark()}
-    if(state==='win'){winT+=dt;if(winT<3&&Math.random()<dt*34)fx.push({x:cam.x+rr(-VW/2,VW/2),y:cam.y-VH/2,vx:rr(-20,20),vy:rr(90,160),r:rnd()*TAU,l:4,t:0,slow:1,col:RIB[Math.random()*5|0]});if(winT>2.1&&!p.done){p.done=true;finish('flock',bells.filter(b=>b.got).length,'Усі вдома!')}}
+    if(state==='win'){winT+=dt;if(winT<3&&Math.random()<dt*34)fx.push({x:cam.x+rr(-VW/2,VW/2),y:cam.y-VH/2,vx:rr(-20,20),vy:rr(90,160),r:rnd()*TAU,l:4,t:0,slow:1,col:RIB[Math.random()*5|0]});if(winT>2.1&&!p.done){p.done=true;finish('flock',bells.filter(b=>b.got).length)}}
     /* camera */
-    const cxT=VW>=W?W/2:clamp(p.x,VW/2,W-VW/2),cyT=VH>=H?H/2:clamp(p.y+(state==='win'?VH*.16:0),VH/2-70,H-VH/2+30);const k=1-Math.exp(-dt*4.5);cam.x=lerp(cam.x,cxT,k);cam.y=lerp(cam.y,cyT,k);
+    const cxT=VW>=W?W/2:clamp(p.x+(state==='win'&&VW>VH?VW*.15:0),VW/2-(VW>VH?60:0),W-VW/2+(VW>VH?60:0)),cyT=VH>=H?H/2:clamp(p.y+(state==='win'&&VH>VW?VH*.16:0),VH/2-70,H-VH/2+30);const k=1-Math.exp(-dt*4.5);cam.x=lerp(cam.x,cxT,k);cam.y=lerp(cam.y,cyT,k);
   }
   function aim(){const x=(finger[0]/SC-VW/2)+cam.x,y=(finger[1]/SC-VH/2)+cam.y;tgt=[clamp(x,36,W-36),clamp(y+18,60,H-14)]}
   const spr=(s,x,y,k=1,sx=1,rot=0)=>{cx.save();cx.translate(x,y);if(rot)cx.rotate(rot);cx.scale(k*sx,k);cx.drawImage(s,-s.w/2,-s.h,s.w,s.h);cx.restore()};
@@ -223,7 +243,7 @@ function makeFlockLevel(){
     if(state==='win'){const j=Math.abs(Math.sin(winT*5));drawHero('bublyk','happy',p.x,p.y-j*22,.262,false,1+.05*(1-j),1-.06*(1-j));return}
     if(r>.4){const s=Math.sin(ph*2);drawHero('bublyk',s>0?'runA':'runB',p.x,p.y-Math.abs(Math.cos(ph*2))*9,k,p.flip,1+s*.035,1-s*.035,(p.flip?-1:1)*Math.cos(ph*2)*.055)}
     else{const b=Math.sin(t*2.6)*.012;drawHero('bublyk','idle',p.x,p.y,k,p.flip,1-b,1+b)}}
-  function streamPath(o=0){cx.beginPath();for(let x=-300;x<=W+300;x+=20)x===-300?cx.moveTo(x,sy(x)+o):cx.lineTo(x,sy(x)+o)}
+  function streamPath(o=0){cx.beginPath();for(let y=-400;y<=H+400;y+=20)y===-400?cx.moveTo(rx(y)+o,y):cx.lineTo(rx(y)+o,y)}
   function draw(){cx.save();cx.translate(VW/2-cam.x,VH/2-cam.y);
     const x0=cam.x-VW/2-4,y0=cam.y-VH/2-4,vis=(x,y,m=110)=>x>x0-m&&x<x0+VW+m&&y>y0-20&&y<y0+VH+200;
     fillTile(ART.grass,x0,y0,VW+8,VH+8);
@@ -231,7 +251,7 @@ function makeFlockLevel(){
     /* stream: felt water with yarn currents */
     cx.lineCap='butt';streamPath(2);cx.strokeStyle='#5d7a3c';cx.lineWidth=HALF*2+18;cx.stroke();streamPath();cx.strokeStyle=waterPat;cx.lineWidth=HALF*2;cx.stroke();
     cx.lineCap='round';[[-30,40,70,.6],[-12,64,96,1],[8,34,80,.8],[27,56,88,.7]].forEach(([o,a,b,v],i)=>{streamPath(o);cx.setLineDash([a,b]);cx.lineDashOffset=-t*46*v-i*50;cx.strokeStyle=i%2?'rgba(214,238,240,.75)':'rgba(52,112,146,.55)';cx.lineWidth=3.2;cx.stroke()});cx.setLineDash([]);
-    cx.drawImage(ART.bridge,BX-60,sy(BX)-70,120,140);
+    cx.save();cx.translate(rx(BY),BY-10);cx.rotate(Math.PI/2);cx.scale(.86,1);cx.drawImage(ART.bridge,-60,-70,120,140);cx.restore();
     if(tgt&&state==='play'&&finger){cx.strokeStyle='rgba(255,248,230,.85)';cx.lineWidth=4;cx.setLineDash([9,9]);cx.lineDashOffset=t*30;cx.beginPath();cx.ellipse(tgt[0],tgt[1],24,13,0,0,TAU);cx.stroke();cx.setLineDash([])}
     /* depth-sorted things */
     const z=[];
@@ -261,20 +281,22 @@ function makeFlockLevel(){
     dbg:()=>({p,lambs,bushes,bells,homeN,state,hint:hint(),cam}),go(x,y){moved=true;tgt=[x,y]}}
 }
 
-/* ---------- trail map: each stop is one hero with one mechanic; add `make` when a hero's renders arrive ---------- */
+/* ---------- trail map: at = portrait %, wide = landscape %; each stop is one hero with one mechanic; add `make` when a hero's renders arrive ---------- */
 const LEVELS=[
-  {id:'flock',name:'Бублик',hero:'bublyk',make:makeFlockLevel,at:[50,86]},
-  {id:'stones',name:'Рися',at:[80,68]},{id:'logs',name:'Гуцко',at:[52,58]},{id:'river',name:'Плюсь',at:[20,49]},{id:'sky',name:'Клекіт',at:[47,40]},{id:'finale',name:'Разом',at:[80,32]}];
+  {id:'flock',name:'Бублик',hero:'bublyk',make:makeFlockLevel,at:[50,84],wide:[15,66]},
+  {id:'stones',name:'Рися',at:[80,66],wide:[37,78]},{id:'logs',name:'Гуцко',at:[52,57],wide:[51,51]},{id:'river',name:'Плюс',at:[20,48],wide:[65,76]},{id:'sky',name:'Клекіт',at:[47,39],wide:[78,49]},{id:'finale',name:'Разом',at:[80,31],wide:[91,72]}];
 let level=null,cur=null,finger=null,grassPat,waterPat;
 function fillTile(tile,x,y,w,h){cx.save();cx.scale(.5,.5);cx.fillStyle=tile===ART.grass?grassPat:waterPat;cx.fillRect(x*2,y*2,w*2,h*2);cx.restore()}
+const pos=l=>innerWidth>innerHeight?l.wide:l.at;
+addEventListener('resize',()=>{if(!$('map').hidden)showMap()});
 function showMap(){level=null;finger=null;$('hud').hidden=true;$('win').hidden=true;$('map').hidden=false;
   const bell=ART.bell.toDataURL(),best=store.get('bells',{});$('stops').innerHTML='';
-  LEVELS.forEach((L,i)=>{const b=document.createElement('button');b.className='stop'+(L.make?' ready':'');b.style.left=L.at[0]+'%';b.style.top=L.at[1]+'%';b.disabled=!L.make;b.setAttribute('aria-label',L.make?'Грати: '+L.name:L.name+' — скоро');
-    const im=new Image();im.alt='';im.src=L.make?HERO_SRC[L.hero].idle:ART.pom[i-1].toDataURL();b.append(im,L.name);
+  LEVELS.forEach((L,i)=>{const b=document.createElement('button');b.className='stop'+(L.make?' ready':'');b.style.left=pos(L)[0]+'%';b.style.top=pos(L)[1]+'%';b.disabled=!L.make;b.setAttribute('aria-label',L.make?'Грати: '+L.name:L.name+' — скоро');
+    const im=new Image();im.alt='';im.src=L.make?HERO_SRC[L.hero].idle:ART.pom[i-1].toDataURL();b.append(im);
     if(L.make){const r=document.createElement('span');r.className='b';if(L.id in best)for(let k=0;k<3;k++){const s=new Image();s.alt='';s.src=bell;if(k>=best[L.id])s.className='off';r.append(s)}b.append(r);b.onclick=()=>{audio();play(L)}}$('stops').append(b)});
-  const pt=LEVELS.map(l=>l.at);let d=`M${pt[0]}`;for(let i=1;i<pt.length;i++){const[a,b]=[pt[i-1],pt[i]];d+=` C${a[0]},${(a[1]+b[1])/2} ${b[0]},${(a[1]+b[1])/2} ${b}`}$('trail').firstElementChild.setAttribute('d',d)}
+  const pt=LEVELS.map(pos);let d=`M${pt[0]}`;for(let i=1;i<pt.length;i++){const[a,b]=[pt[i-1],pt[i]];d+=` C${a[0]},${(a[1]+b[1])/2} ${b[0]},${(a[1]+b[1])/2} ${b}`}$('trail').firstElementChild.setAttribute('d',d)}
 function play(L){cur=L;seed=7;finger=null;level=L.make();$('map').hidden=true;$('win').hidden=true;$('hud').hidden=false;level.start()}
-function finish(id,bells,text){const best=store.get('bells',{});best[id]=Math.max(best[id]||0,bells);store.set('bells',best);$('winT').textContent=text;$('winB').innerHTML='';for(let k=0;k<3;k++){const s=new Image();s.alt='';s.src=ART.bell.toDataURL();if(k>=bells)s.className='off';$('winB').append(s)}$('win').hidden=false}
+function finish(id,bells){const best=store.get('bells',{});best[id]=Math.max(best[id]||0,bells);store.set('bells',best);$('winB').innerHTML='';for(let k=0;k<3;k++){const s=new Image();s.alt='';s.src=ART.bell.toDataURL();if(k>=bells)s.className='off';$('winB').append(s)}$('win').hidden=false}
 $('bMap').onclick=showMap;$('bAgain').onclick=()=>play(cur);$('bNext').onclick=()=>{const n=LEVELS[LEVELS.indexOf(cur)+1];n&&n.make?play(n):showMap()};
 cv.addEventListener('pointerdown',e=>{audio();if(!level)return;finger=[e.clientX,e.clientY];level.down()});
 addEventListener('pointermove',e=>{if(finger)finger=[e.clientX,e.clientY]});
@@ -286,5 +308,5 @@ let lastT=0;
 function render(){cx.setTransform(DPR*SC,0,0,DPR*SC,0,0);if(level)level.draw();else fillTile(ART.grass,0,0,VW,VH)}
 function frame(ts){const dt=lastT?Math.min(.05,(ts-lastT)/1000):0;lastT=ts;if(level){level.update(dt);tune()}render();requestAnimationFrame(frame)}
 buildArt();grassPat=cx.createPattern(ART.grass,'repeat');waterPat=cx.createPattern(ART.water,'repeat');setMute(muted);
-Promise.all([loadHeroes(),document.fonts?document.fonts.load('700 58px Bals','1Б').catch(()=>{}):0]).then(()=>{showMap();requestAnimationFrame(frame);window.__g={get level(){return level},LEVELS,play,render}});
+Promise.all([loadHeroes(),document.fonts?document.fonts.load('700 58px Bals','1Б').catch(()=>{}):0]).then(()=>{showMap();requestAnimationFrame(frame);window.__g={wear,felt,HEROES,ANCHORS,get level(){return level},LEVELS,play,render}});
 </script></body></html>

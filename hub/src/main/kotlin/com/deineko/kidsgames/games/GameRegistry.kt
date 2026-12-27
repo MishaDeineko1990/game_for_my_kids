@@ -74,7 +74,7 @@ object GameRegistry {
         ),
         GameInfo(
             id = "bublyk",
-            title = "Бублик і друзі",
+            title = "Герої Карпат",
             description = "Знайди ягнят на полонині й відведи їх додому",
             levelCount = 0,
             accent = 0xFF7F9D4C,
