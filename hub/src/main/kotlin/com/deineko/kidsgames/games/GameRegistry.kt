@@ -75,7 +75,7 @@ object GameRegistry {
         GameInfo(
             id = "bublyk",
             title = "Герої Карпат",
-            description = "Знайди ягнят на полонині й відведи їх додому",
+            description = "Пригоди в Карпатах: на кожному рівні нове завдання",
             levelCount = 0,
             accent = 0xFF7F9D4C,
             ageGroup = AgeGroup.TODDLER,
