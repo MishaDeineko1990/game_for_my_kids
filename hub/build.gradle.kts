@@ -11,8 +11,8 @@ android {
         applicationId = "com.deineko.kidsgames"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.7.0"
+        versionCode = 13
+        versionName = "1.9.0"
     }
 
     buildTypes {
@@ -41,6 +41,7 @@ dependencies {
     implementation(project(":games:beach_volleyball:ui"))
     implementation(project(":games:beach_volleyball:game-core"))
     implementation(project(":games:traktor_skladaika:ui"))
+    implementation(project(":games:bublyk:ui"))
 
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.runtime.ktx)
